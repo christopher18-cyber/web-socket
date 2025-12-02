@@ -33,11 +33,32 @@
             addMessage(`${user} has joined.`)
         })
 
-        socket.on("userList", (users) => {
-            usersList.innerHTML = users.map(user => `<li>${user}</li>`)
+        socket.on("userLeft", (user) => {
+            addMessage(`${user} has left the chat.`)
         })
 
-        function add(input) {
+        socket.on("userList", (users) => {
+            usersList.innerHTML = users.map(user => `<li>${user}</li>`).join(" ")
+        })
+
+        socket.on("chatMessage", (message) => {
+            addMessage(`${message.userName}:${message.text}`)
+        })
+
+        messageForm.addEventListener("submit", (event) => {
+            event.preventDefault()
+
+            const extractMessageText = messageInput.value.trim()
+            if (extractMessageText) {
+                socket.emit(`chatMessage`, {
+                    userName, text: extractMessageText
+                })
+            }
+
+            messageInput.value = ""
+        })
+
+        function addMessage(input) {
             const messageElement = document.createElement("div")
             messageElement.textContent = input
             chat.appendChild(messageElement)

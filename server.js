@@ -1,12 +1,12 @@
 import express from "express"
 import http from "http"
-import { Socket } from "socket.io"
+import { Server } from "socket.io"
 
 const app = express()
 
 const server = http.createServer(app)
 
-const io = new Socket(server)
+const io = new Server(server)
 
 app.use(express.static("public"))
 
@@ -19,6 +19,8 @@ io.on("connection", (socket) => {
     socket.on("join", (userName) => {
         users.add(userName)
 
+        socket.userName = userName
+
         // broadcast to all users, that a client has joined.
         io.emit("userJoined", userName)
 
@@ -26,9 +28,29 @@ io.on("connection", (socket) => {
         io.emit("userList", Array.from(users))
 
     })
+
+    // handle incoming chat messages
+    socket.on("chatMessage", (message) => {
+        // broadcast the message to all the client.
+        io.emit("chatMessage", message)
+    })
+
+    socket.on("disconnected", () => {
+        console.log("An user is disconnected.");
+
+        users.forEach(user => {
+            if (user === socket.userName) {
+                users.delete(user)
+
+                io.emit("userLeft", user)
+
+                io.emit("userList", Array.from(users))
+            }
+        })
+    })
 })
 
 const PORT = 3000
-app.listen(PORT, () => {
+server.listen(PORT, () => {
     console.log(`Server is now listening at port ${PORT}.`)
 })
